@@ -1,0 +1,35 @@
+node_modules/
+.next/
+.env.local
+
+cat > .gitignore << 'EOF'
+# Next.js
+node_modules/
+.next/
+out/
+build/
+
+# 环境变量 ENVIROMEN
+.env.local
+.env*.local
+
+# MacOS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+
+# IDE (Maybe hsa)
+.vscode/
+.idea/
+
+# 日志log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 缓存
+.npm
+.eslintcache
+EOF
