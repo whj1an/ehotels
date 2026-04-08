@@ -110,7 +110,7 @@ ON ROOM (hotel_id, capacity, price);
 
 
 -- ------------------------------------------------------------
--- INDEX 5 (BONUS): EMPLOYEE.hotel_id  (secondary index)
+-- INDEX 5 (B): EMPLOYEE.hotel_id
 -- ------------------------------------------------------------
 -- Type: B+-tree, secondary index
 --
@@ -121,7 +121,6 @@ ON ROOM (hotel_id, capacity, price);
 --   - Trigger 4 (num_rooms sync) and cascade deletes touch EMPLOYEE
 --     when a hotel is deleted.
 --
--- Why useful:
 --   Employees are looked up by hotel constantly (every check-in
 --   requires fetching hotel employees). Without this index,
 --   a full scan of EMPLOYEE (45+ rows, scales to thousands) is

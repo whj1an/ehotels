@@ -1,5 +1,5 @@
 -- ============================================================
--- e-Hotels Data Population (2b)
+-- 2b
 -- CSI2132 - Databases I
 -- 5 hotel chains, 8+ hotels each, 5+ rooms per hotel
 -- 14+ distinct areas across North America
@@ -7,9 +7,7 @@
 -- ============================================================
 
 
--- ------------------------------------------------------------
 -- ROLES
--- ------------------------------------------------------------
 INSERT INTO ROLE (role_name) VALUES
   ('manager'),
   ('receptionist'),
@@ -18,11 +16,9 @@ INSERT INTO ROLE (role_name) VALUES
   ('maintenance');
 
 
--- ------------------------------------------------------------
 -- HOTEL CHAINS
 -- 5 chains, each with a distinct category (spread across 1-5)
 -- chain_name added (consistent with DDL chain_name column)
--- ------------------------------------------------------------
 INSERT INTO HOTEL_CHAIN (chain_name, central_office_address, category, num_hotels) VALUES
   ('Marriott International',   '7750 Wisconsin Ave, Bethesda, MD, USA',      5, 8),  -- chain_id=1
   ('Hilton Hotels',            '7930 Jones Branch Dr, McLean, VA, USA',       4, 8),  -- chain_id=2
@@ -47,15 +43,13 @@ INSERT INTO CHAIN_PHONE (chain_id, phone) VALUES
   (5,'1-800-899-9841');
 
 
--- ------------------------------------------------------------
 -- HOTELS  (8 per chain = 40 hotels total)
 -- Areas used: New York, Toronto, Montreal, Chicago, Los Angeles,
 --             Miami, Vancouver, Boston, Dallas, Seattle,
 --             San Francisco, Ottawa, Las Vegas, Denver
 -- New York and Toronto each appear in multiple chains → same area
--- ------------------------------------------------------------
 
--- === CHAIN 1: Marriott (category 5) ===
+-- === CHAIN 1: Marriott (category 5) ==
 INSERT INTO HOTEL (chain_id, address, area, num_rooms) VALUES
   (1,'541 Lexington Ave, New York, NY',        'New York',      8),   -- hotel_id=1
   (1,'1285 Avenue of Americas, New York, NY',  'New York',      8),   -- hotel_id=2  (same area!)
@@ -66,7 +60,7 @@ INSERT INTO HOTEL (chain_id, address, area, num_rooms) VALUES
   (1,'2901 Las Vegas Blvd S, Las Vegas, NV',   'Las Vegas',     8),   -- hotel_id=7
   (1,'1400 Market St, San Francisco, CA',      'San Francisco', 8);   -- hotel_id=8
 
--- === CHAIN 2: Hilton (category 4) ===
+-- === CHAIN 2: Hilton (category 4) ==
 INSERT INTO HOTEL (chain_id, address, area, num_rooms) VALUES
   (2,'1335 Ave of the Americas, New York, NY', 'New York',      8),   -- hotel_id=9  (same area as 1,2!)
   (2,'145 Richmond St W, Toronto, ON',         'Toronto',       8),   -- hotel_id=10
@@ -99,7 +93,7 @@ INSERT INTO HOTEL (chain_id, address, area, num_rooms) VALUES
   (4,'1222 Spruce St, Denver, CO',             'Denver',        8),   -- hotel_id=31
   (4,'4600 Sunset Blvd, Los Angeles, CA',      'Los Angeles',   8);   -- hotel_id=32
 
--- === CHAIN 5: Motel 6 (category 1) ===
+-- === CHAIN 5: Motel 6 (category 1) ==
 INSERT INTO HOTEL (chain_id, address, area, num_rooms) VALUES
   (5,'2323 Main St, Dallas, TX',               'Dallas',        8),   -- hotel_id=33
   (5,'7777 Sunset Blvd, Los Angeles, CA',      'Los Angeles',   8),   -- hotel_id=34
@@ -147,11 +141,9 @@ INSERT INTO HOTEL_PHONE (hotel_id, phone) VALUES
   (39,'613-555-0507'),(40,'604-555-0508');
 
 
--- ------------------------------------------------------------
 -- ROOMS  (5 rooms per hotel, different capacities)
 -- Capacities: single, double, triple, quad, suite
 -- Prices reflect hotel category (chain 5 cheapest, chain 1 most expensive)
--- ------------------------------------------------------------
 
 -- Helper: for each hotel we insert 5 rooms with distinct capacities.
 -- Chain 1 (5-star): $200-$500
@@ -414,7 +406,7 @@ INSERT INTO ROOM_AMENITY (room_id, amenity) VALUES
 
 
 -- ------------------------------------------------------------
--- CUSTOMERS  (10 customers)
+-- CUSTOMERS  (x10)
 -- ------------------------------------------------------------
 INSERT INTO CUSTOMER (full_name, address, id_type, id_value, registration_date) VALUES
   ('Alice Martin',    '12 Maple Ave, Toronto, ON',        'SIN',            '123-456-789', '2024-01-10'),
@@ -433,7 +425,6 @@ INSERT INTO CUSTOMER (full_name, address, id_type, id_value, registration_date) 
 -- EMPLOYEES  (2 per hotel for hotels 1-10, 1 per hotel for rest)
 -- We need at least one manager per hotel.
 -- We add 2 employees for hotels 1-5 to have enough for triggers/queries.
--- ------------------------------------------------------------
 INSERT INTO EMPLOYEE (hotel_id, full_name, address, ssn_sin) VALUES
   -- hotel 1
   (1, 'Laura Adams',    '1 Staff Rd, New York, NY',      'EMP-001'),
@@ -490,7 +481,6 @@ INSERT INTO EMPLOYEE (hotel_id, full_name, address, ssn_sin) VALUES
 
 -- ------------------------------------------------------------
 -- EMPLOYEE ROLES
--- ------------------------------------------------------------
 -- All first employees of each hotel are managers
 INSERT INTO EMPLOYEE_ROLE (employee_id, role_id) VALUES
   (1,1),(2,2),   -- hotel 1: Laura=manager, Mike=receptionist
@@ -509,7 +499,6 @@ INSERT INTO EMPLOYEE_ROLE (employee_id, role_id) VALUES
 
 -- ------------------------------------------------------------
 -- HOTEL MANAGERS  (one per hotel, employee_id = first employee)
--- ------------------------------------------------------------
 INSERT INTO HOTEL_MANAGER (hotel_id, employee_id) VALUES
   (1,1),(2,3),(3,5),(4,7),(5,9),(6,11),(7,12),(8,13),
   (9,14),(10,15),(11,16),(12,17),(13,18),(14,19),(15,20),(16,21),
@@ -521,7 +510,6 @@ INSERT INTO HOTEL_MANAGER (hotel_id, employee_id) VALUES
 -- ------------------------------------------------------------
 -- BOOKINGS  (active bookings for queries/views)
 -- Rooms used: 1,2,3,6,9,41,81,121,161 (a mix of chains/areas)
--- ------------------------------------------------------------
 INSERT INTO BOOKING (customer_id, room_id, start_date, end_date, created_at) VALUES
   (1,  1,  '2026-04-10', '2026-04-15', '2026-03-01 10:00:00'),  -- booking_id=1
   (2,  6,  '2026-04-12', '2026-04-18', '2026-03-05 11:00:00'),  -- booking_id=2
@@ -538,10 +526,9 @@ INSERT INTO BOOKING (customer_id, room_id, start_date, end_date, created_at) VAL
 -- ------------------------------------------------------------
 -- RENTINGS  (some converted from bookings, one walk-in)
 -- booking_id=1 → renting (check-in by employee 2)
--- booking_id=2 → renting (check-in by employee 11)
+-- booking_id= 2 → renting (check-in by employee 11)
 -- booking_id=3 → renting (check-in by employee 14)
 -- renting with NULL booking_id = walk-in
--- ------------------------------------------------------------
 INSERT INTO RENTING (customer_id, room_id, employee_id, booking_id, start_date, end_date, checkin_time) VALUES
   (1, 1,  2,  1, '2026-04-10', '2026-04-15', '2026-04-10 14:00:00'),  -- from booking 1
   (2, 6,  11, 2, '2026-04-12', '2026-04-18', '2026-04-12 15:00:00'),  -- from booking 2
@@ -552,7 +539,6 @@ INSERT INTO RENTING (customer_id, room_id, employee_id, booking_id, start_date, 
 
 -- ------------------------------------------------------------
 -- ARCHIVES  (historical records - room/customer may be deleted)
--- ------------------------------------------------------------
 INSERT INTO BOOKING_ARCHIVE (booking_id, customer_snapshot, room_snapshot, hotel_snapshot, start_date, end_date, archived_at) VALUES
   (1001,
    '{"customer_id":99,"full_name":"John Doe","id_type":"SSN","id_value":"000-11-2222"}',

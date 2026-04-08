@@ -31,3 +31,9 @@ yarn-error.log*
 .npm
 .eslintcache
 EOF
+
+# others
+timstamp.png
+pres.mp4
+report.docx
+project_2.zip
