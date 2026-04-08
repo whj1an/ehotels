@@ -1,152 +1,82 @@
-## Architecture (e‑Hotels – CSI2132 Project)
+# Architecture
 
-This document explains how the **database**, **API**, and **web UI** in this project fit together.  
-Implementation lives under `part2/ehotels/`.
+This document explains how the eHotels system is structured and how requests move across the database, API, and frontend layers.
 
----
+## 1. System Overview
 
-## 1. High-Level Overview
+The project follows a standard three-layer architecture:
 
-The system is a classic 3‑layer setup:
+- **Database layer (PostgreSQL)**
+  - Schema and constraints: `schema.sql`
+  - Seed data: `populate.sql`
+  - Triggers: `triggers.sql`
+  - Indexes: `indexes.sql`
+  - Views: `views.sql`
 
-- **Database layer** (PostgreSQL-style SQL)
-  - Schema + constraints: `part2/ehotels/schema.sql`
-  - Data: `part2/ehotels/populate.sql`
-  - Views: `part2/ehotels/views.sql`
-  - Triggers/modifications: `part2/ehotels/triggers.sql`
-  - Indexes: `part2/ehotels/indexes.sql`
+- **API layer (Next.js API Routes)**
+  - Implemented under `pages/api/**`
+  - Uses the shared PostgreSQL pool in `lib/db.js`
+  - Returns JSON responses consumed by the frontend
 
-- **API layer** (Next.js API Routes)
-  - HTTP endpoints implemented in `part2/ehotels/pages/api/**`
-  - Each endpoint connects to the database and returns JSON.
+- **UI layer (Next.js Pages + React)**
+  - Implemented under `pages/**`
+  - Sends HTTP requests to internal API routes
+  - Renders search, booking, renting, and analytics workflows
 
-- **UI layer** (Next.js Pages + React)
-  - User-facing pages in `part2/ehotels/pages/**`
-  - These pages call the API endpoints via `fetch()` and render forms/tables/cards.
-
----
-
-## 2. Folder Layout (Part 2)
-
-The main deliverable is located at `part2/ehotels/`.
-
-Key areas:
+## 2. Repository Areas (Runtime-Relevant)
 
 - `pages/`
-  - `index.js` – customer search form
-  - `search.js` – room results + filters + booking/renting modals
-  - `views.js` – analytics dashboard for SQL views (requirement 2f)
-  - `login.js` – employee login
-  - `customer/bookings.js` – customer booking list
-  - `employee/*.js` – employee dashboards (customers, bookings, rentings)
+  - `index.js`: room search entry page
+  - `search.js`: search results and booking/renting actions
+  - `views.js`: analytics page backed by SQL views
+  - `login.js`: employee login entry
+  - `employee/*.js`: employee management pages
+  - `customer/bookings.js`: customer bookings page
 
 - `pages/api/`
-  - `rooms/available.js` – room availability search (core requirement 2g)
-  - `bookings/*` – booking creation / updates / deletion
-  - `rentings/*` – renting creation and operations
-  - `customers/*` – customer CRUD
-  - `employees/[id].js` – employee lookup (login support)
-  - `hotels/index.js` – hotel list for dropdowns and view filtering
-  - `views/*` – endpoints that expose SQL view results to the UI
+  - `rooms/available.js`: room availability query endpoint
+  - `bookings/*.js`: booking create/read/update/delete operations
+  - `rentings/*.js`: renting operations
+  - `customers/*.js`: customer operations
+  - `employees/[id].js`: employee lookup
+  - `hotels/index.js`: hotel list endpoint
+  - `views/*.js`: SQL-view-backed analytics endpoints
 
----
+- `lib/db.js`
+  - Initializes and reuses the PostgreSQL connection pool via `DATABASE_URL`
 
-## 3. Request/Response Data Flow
+## 3. Core Request Flows
 
-### 3.1 Customer Room Search
+### 3.1 Room Search
 
-**Goal**: allow customers to see available rooms given a combination of criteria (dates, capacity, area, chain, hotel category, number of rooms, price), and update results when criteria change.
+1. The frontend sends `GET /api/rooms/available` with filters such as date range, capacity, area, chain, category, and price.
+2. The API builds and executes SQL against room/hotel/chain data.
+3. Availability checks include overlap checks against existing bookings and rentings.
+4. The frontend renders available room options.
 
-- **UI**:
-  - `pages/index.js` collects the initial criteria and navigates to `/search`.
-  - `pages/search.js` renders results, filters, and booking/renting actions.
+### 3.2 Booking
 
-- **API**:
-  - `GET /api/rooms/available` (implemented in `pages/api/rooms/available.js`)
-  - The endpoint translates the query parameters into an SQL query that filters rooms by:
-    - date range overlap rules,
-    - room capacity,
-    - area,
-    - chain and category (stars),
-    - hotel size,
-    - price constraints,
-    - and “no problems/damages”.
+1. The frontend submits booking data through `POST /api/bookings`.
+2. The API inserts a new row into `BOOKING`.
+3. Trigger-based overlap rules in `triggers.sql` protect data integrity.
 
-- **Database**:
-  - Reads from `ROOM`, `HOTEL`, `HOTEL_CHAIN` and checks conflicts in `BOOKING` and `RENTING`.
-  - Overlap logic is also enforced at write-time by trigger(s) for bookings (see `triggers.sql`).
+### 3.3 Renting
 
-### 3.2 Booking Flow
+1. Employee workflows call renting endpoints in `pages/api/rentings`.
+2. A renting can be created directly (walk-in) or linked to an existing booking.
+3. Database constraints enforce valid one-to-one booking-to-renting conversion when `booking_id` is present.
 
-**Goal**: create a booking for a customer and a room within a date range.
+### 3.4 Analytics Views
 
-- **UI**:
-  - Triggered from `/search` (booking modal).
-  - The customer provides identity/customer info (depending on UI) and confirms.
+The `/views` page is backed by SQL views exposed through API routes:
 
-- **API**:
-  - `POST /api/bookings` and/or updates through `pages/api/bookings/index.js` and `pages/api/bookings/[id].js`.
+- `GET /api/views/available-per-area` -> `view_available_rooms_per_area`
+- `GET /api/views/hotel-capacity?hotel_id=...` -> `view_hotel_room_capacity`
+- `GET /api/views/chain-summary` -> `view_chain_summary`
 
-- **Database**:
-  - Inserts into `BOOKING`.
-  - Trigger `trg_no_double_booking` (from `triggers.sql`) prevents overlapping bookings for the same room and also checks conflicts with `RENTING`.
+## 4. Operational Notes
 
-### 3.3 Renting Flow (Check-in and Walk-in)
-
-**Goal**: support both:
-
-- **booking → renting** (customer checks in; employee converts booking), and
-- **walk-in renting** (no prior booking; employee creates renting directly).
-
-- **UI**:
-  - Employee pages: `pages/employee/bookings.js` and `pages/employee/rentings.js`.
-  - Renting actions can also be triggered from search (depending on UI).
-
-- **API**:
-  - `POST /api/rentings` (implemented in `pages/api/rentings/index.js`)
-
-- **Database**:
-  - Inserts into `RENTING` with:
-    - `booking_id` set for check-in conversion, or `NULL` for walk-ins.
-  - `RENTING.booking_id` is `UNIQUE`, enforcing a one-to-one conversion.
-
-### 3.4 Analytics / SQL Views (Requirement 2f)
-
-The UI exposes the two required views via `pages/views.js`.
-
-- **View 1 – Available rooms per area**
-  - SQL: `view_available_rooms_per_area` in `part2/ehotels/views.sql`
-  - API: `GET /api/views/available-per-area` (`pages/api/views/available-per-area.js`)
-  - UI: `pages/views.js` section “View 1: Available Rooms per Area”
-
-- **View 2 – Hotel room capacity**
-  - SQL: `view_hotel_room_capacity` in `part2/ehotels/views.sql`
-  - API: `GET /api/views/hotel-capacity?hotel_id=...` (`pages/api/views/hotel-capacity.js`)
-  - UI: `pages/views.js` section “View 2: Hotel Room Capacity”
-
-- **Bonus view – Chain summary**
-  - SQL: `view_chain_summary`
-  - API: `GET /api/views/chain-summary`
-  - UI: `pages/views.js` section “View 4: Chain Summary”
-
----
-
-## 4. Security / Assumptions (Course Project Context)
-
-This project is designed as a course deliverable and assumes:
-
-- A trusted local environment (developer machine / TA machine).
-- Authentication/authorization is minimal and primarily used to distinguish the customer vs employee UI flows.
-
----
-
-## 5. What to Demo (TA Quick Checklist)
-
-Suggested demo order (matches the required video structure):
-
-- Start DB: run schema + populate, show key relations and constraints.
-- Run the web app.
-- Customer: `/` → `/search` with live filtering; create a booking.
-- Employee: `/login` → manage customers; convert booking → renting; create walk-in renting.
-- `/views`: show View 1 and View 2 results coming from SQL views.
+- This repository is standalone and no longer uses the old `part2/ehotels` path.
+- Runtime configuration is environment-driven; database connectivity depends on `DATABASE_URL` in `.env.local`.
+- For local development and startup steps, use the root `README.md`.
 

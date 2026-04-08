@@ -2,7 +2,6 @@ node_modules/
 .next/
 .env.local
 
-cat > .gitignore << 'EOF'
 # Next.js
 node_modules/
 .next/
@@ -14,8 +13,7 @@ build/
 .env*.local
 
 # MacOS
-.DS_Store
-.DS_Store?
+**.DS_Store
 ._*
 .Spotlight-V100
 .Trashes
